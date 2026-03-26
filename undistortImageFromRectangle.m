@@ -1,4 +1,5 @@
-function [undistortedImg,tform,newCorners] = undistortImageFromRectangle(inputImg, inputPoints, NV)
+function [undistortedImg,tform,newCorners] = undistortImageFromRectangle(inputImg, ...
+	inputPoints, NV)
 % Unwarp image from four corners of a distorted rectangle
 %
 % Provide 4 corner points of a warped rectangle in [BL, UL, UR, BR] order,
@@ -25,6 +26,12 @@ function [undistortedImg,tform,newCorners] = undistortImageFromRectangle(inputIm
 %    instance, the image is so skewed that the lower left corner point is
 %    closer to the UL ([0, 0]) corner than is the undistorted upper left,
 %    the autoSort will fail.) Default: false.
+%
+% targetPoints: (Optional) By default, the function automatically selects a
+%    rectangular configuration for the input points, and casts the image to
+%    them. OPTIONALLY, you may provide a 4x2 array of points to which the
+%    [BL, UL, UR, BR] inputPoints will be cast. (This can be useful to
+%    provide standard scaling, for instance.)
 %
 % warpOptions: (Optional) A struct containing valid Name-Value options for
 %    imwarp. Default: [empty].
@@ -114,6 +121,7 @@ arguments
 	inputPoints (4, 2) {mustBeNumeric}
 	NV.autoSort {mustBeScalarOrEmpty} = false
 	NV.warpOptions = struct %Empty struct
+	NV.targetPoints {mustBeNumeric} = [];
 end
 
 if ischar(inputImg) || isstring(inputImg)
@@ -126,10 +134,14 @@ if NV.autoSort
 	inputPoints = reorderCorners(inputPoints, inputImg(:,:,1));
 end
 
-basepoints = [inputPoints(1,:);
-	inputPoints(1,1) inputPoints(2,2);
-	inputPoints(4,1) inputPoints(2,2);
-	inputPoints(4,1),inputPoints(1,2)];
+if isempty(NV.targetPoints)
+	basepoints = [inputPoints(1,:);
+		inputPoints(1,1) inputPoints(2,2);
+		inputPoints(4,1) inputPoints(2,2);
+		inputPoints(4,1),inputPoints(1,2)];
+else
+	basepoints = NV.targetPoints;
+end
 tform = fitgeotrans(inputPoints,basepoints,'projective');
 %tform.T
 outputView = imref2d(size(inputImg));
